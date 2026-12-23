@@ -38,6 +38,7 @@ final class SleepSession {
     @ObservationIgnored private let player = AmbiencePlayer()
     @ObservationIgnored private var ticker: Timer?
     @ObservationIgnored private var endTimer: Timer?
+    @ObservationIgnored private var lightTask: Task<Void, Never>?
 
     private static let handoverLead: TimeInterval = 3
 
@@ -72,6 +73,8 @@ final class SleepSession {
             SessionLog.write("!! session activation failed: \(error.localizedDescription)")
             return
         }
+
+        LightController.shared.prepare()
 
         let dawnStart = alarm.addingTimeInterval(-Self.dawnLead)
         startedAt = .now
@@ -120,6 +123,8 @@ final class SleepSession {
         ticker = nil
         endTimer?.invalidate()
         endTimer = nil
+        lightTask?.cancel()
+        lightTask = nil
         player.stop()
 
         phase = .idle
@@ -160,10 +165,9 @@ final class SleepSession {
             endDate: end
         )
 
-        let seconds = Int(end.timeIntervalSinceNow)
-        Task { @MainActor in
-            let result = await LightController.shared.startRamp(seconds: seconds)
-            SessionLog.write("wake light — ramp \(seconds)s → \(result)")
+        lightTask = Task { @MainActor in
+            let result = await LightController.shared.startRamp(until: end)
+            SessionLog.write("wake light — ramp until \(SessionLog.time(end)) → \(result)")
         }
     }
 

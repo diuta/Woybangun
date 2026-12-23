@@ -46,7 +46,7 @@ struct SessionLogView: View {
 
             HStack(spacing: 10) {
                 pill("On") { await LightController.shared.setBrightness(255) }
-                pill("Ramp 60s") { await LightController.shared.startRamp(seconds: 60) }
+                pill("Ramp 60s") { await LightController.shared.startRamp(until: .now.addingTimeInterval(60)) }
                 pill("Off") { await LightController.shared.turnOff() }
             }
 

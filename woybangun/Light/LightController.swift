@@ -17,21 +17,23 @@ final class LightController: NSObject {
 
     private static let timeout: TimeInterval = 15
 
-    private var central: CBCentralManager!
+    private var central: CBCentralManager?
     private var strip: CBPeripheral?
     private var pending: CheckedContinuation<String, Never>?
     private var queuedCommand: String?
     private var timeoutTask: Task<Void, Never>?
 
-    private override init() {
-        super.init()
-        central = CBCentralManager(delegate: self, queue: .main)
-    }
-
     // MARK: - Public API
 
-    func startRamp(seconds: Int) async -> String {
-        await send("ramp:\(max(1, seconds))")
+    /// Starts Bluetooth, which makes iOS ask for permission. Call it while the user is awake.
+    func prepare() {
+        if central == nil {
+            central = CBCentralManager(delegate: self, queue: .main)
+        }
+    }
+
+    func startRamp(until end: Date) async -> String {
+        await retryRamp(until: end) { await send("ramp:\($0)") }
     }
 
     func turnOff() async -> String {
@@ -45,8 +47,13 @@ final class LightController: NSObject {
     // MARK: - One command at a time
 
     private func send(_ command: String) async -> String {
+        prepare()
+        await waitForBluetooth()
+
         guard pending == nil else { return "busy with another command" }
-        guard central.state == .poweredOn else { return "bluetooth \(stateName(central.state))" }
+        guard let central, central.state == .poweredOn else {
+            return "bluetooth \(stateName(central?.state ?? .unknown))"
+        }
 
         return await withCheckedContinuation { continuation in
             pending = continuation
@@ -61,14 +68,23 @@ final class LightController: NSObject {
         }
     }
 
+    /// Bluetooth needs a moment after it starts. Off, denied and unsupported are final, so those return at once.
+    private func waitForBluetooth() async {
+        let deadline = Date.now.addingTimeInterval(Self.timeout)
+        while let state = central?.state, state == .unknown || state == .resetting,
+              Date.now < deadline, !Task.isCancelled {
+            try? await Task.sleep(for: .milliseconds(200))
+        }
+    }
+
     private func finish(_ result: String) {
         guard let continuation = pending else { return }
         pending = nil
 
         timeoutTask?.cancel()
         timeoutTask = nil
-        central.stopScan()
-        if let strip { central.cancelPeripheralConnection(strip) }
+        central?.stopScan()
+        if let strip { central?.cancelPeripheralConnection(strip) }
         strip = nil
         queuedCommand = nil
 
