@@ -32,8 +32,10 @@ final class AlarmStore {
         }
     }
 
-    func setAlarm(at date: Date) async throws {
+    /// Schedules the new alarm before removing the old one, so a failure never leaves the user without an alarm.
+    func replaceAlarm(at date: Date) async throws {
         guard await isAuthorized() else { throw AlarmStoreError.notAuthorized }
+        let oldAlarms = try manager.alarms
 
         let components = Calendar.current.dateComponents([.hour, .minute], from: date)
         let schedule = Alarm.Schedule.relative(
@@ -48,6 +50,10 @@ final class AlarmStore {
             id: UUID(),
             configuration: .alarm(schedule: schedule, attributes: attributes)
         )
+
+        for old in oldAlarms {
+            try manager.cancel(id: old.id)
+        }
     }
 
     private func isAuthorized() async -> Bool {

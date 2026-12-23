@@ -189,9 +189,7 @@ struct ContentView: View {
         }
         Task {
             do {
-                if store.alarm == nil {
-                    try await store.setAlarm(at: time)
-                }
+                try await store.replaceAlarm(at: time)
                 session.start(alarmTime: time)
             } catch {
                 errorMessage = error.localizedDescription
