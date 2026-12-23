@@ -20,26 +20,23 @@ struct ContentView: View {
     private var isSleeping: Bool { session.phase != .idle }
 
     var body: some View {
-        NavigationStack {
-            VStack(spacing: 0) {
-                header
+        VStack(spacing: 0) {
+            header
 
-                Spacer()
-                clock
-                Spacer()
+            Spacer()
+            clock
+            Spacer()
 
-                actions
-            }
-            .padding(.horizontal, 28)
-            .grainyBackground()
-            .toolbar(.hidden, for: .navigationBar)
-            .sheet(isPresented: $isEditingTime) {
-                TimePickerSheet(time: $time)
-            }
-            .alert("Couldn't start", isPresented: showsError, presenting: errorMessage) { _ in
-            } message: { message in
-                Text(message)
-            }
+            actions
+        }
+        .padding(.horizontal, 28)
+        .grainyBackground()
+        .sheet(isPresented: $isEditingTime) {
+            TimePickerSheet(time: $time)
+        }
+        .alert("Couldn't start", isPresented: showsError, presenting: errorMessage) { _ in
+        } message: { message in
+            Text(message)
         }
         .tint(Theme.accent)
         .task { await store.observeAlarm() }
@@ -158,16 +155,7 @@ struct ContentView: View {
             }
             .buttonStyle(.plain)
 
-            NavigationLink {
-                SessionLogView()
-            } label: {
-                HStack(spacing: 6) {
-                    Text("Diagnostics")
-                    Image(systemName: "arrow.up.right")
-                        .font(.system(size: 9, weight: .medium))
-                }
-                .tracked()
-            }
+            LightButtons()
         }
         .padding(.bottom, 24)
     }

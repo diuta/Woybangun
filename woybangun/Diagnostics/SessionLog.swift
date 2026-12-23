@@ -6,9 +6,11 @@
 //
 
 import Foundation
+import OSLog
 
+/// What happened during the night. Read it in the Console app on a Mac.
 enum SessionLog {
-    static let url = URL.documentsDirectory.appending(path: "session.log")
+    private static let logger = Logger(subsystem: "com.diuta.woybangun", category: "sleep")
 
     private static let formatter: DateFormatter = {
         let formatter = DateFormatter()
@@ -17,29 +19,7 @@ enum SessionLog {
     }()
 
     static func write(_ message: String) {
-        let line = "\(formatter.string(from: .now))  \(message)\n"
-        guard let data = line.data(using: .utf8) else { return }
-
-        if let handle = try? FileHandle(forWritingTo: url) {
-            defer { try? handle.close() }
-            _ = try? handle.seekToEnd()
-            try? handle.write(contentsOf: data)
-        } else {
-            try? data.write(to: url)
-        }
-    }
-
-    static func read(limit: Int = 40) -> (text: String, total: Int) {
-        guard let contents = try? String(contentsOf: url, encoding: .utf8) else {
-            return ("No entries yet.", 0)
-        }
-        let lines = contents.split(separator: "\n", omittingEmptySubsequences: true)
-        return (lines.suffix(limit).reversed().joined(separator: "\n"), lines.count)
-    }
-
-    static func clear() {
-        try? FileManager.default.removeItem(at: url)
-        write("──────── log cleared")
+        logger.notice("\(message, privacy: .public)")
     }
 
     static func time(_ date: Date) -> String { formatter.string(from: date) }
